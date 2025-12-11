@@ -1,0 +1,14 @@
+Start to hook fuse
+FUSE library version: 2.9.9
+unique: 2, opcode: INIT (26), nodeid: 0, insize: 104, pid: 0
+INIT: 7.39
+flags=0x73fffffb
+max_readahead=0x00020000
+   INIT: 7.19
+   flags=0x00000001
+   max_readahead=0x00020000
+   max_write=0x00020000
+   max_background=0
+   congestion_threshold=0
+   unique: 2, success, outsize: 40
+free(): double free detected in tcache 2

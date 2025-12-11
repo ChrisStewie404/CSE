@@ -100,7 +100,16 @@ auto InodeManager::allocate_inode(InodeType type, block_id_t bid)
       // 3. Return the id of the allocated inode.
       //    You may have to use the `RAW_2_LOGIC` macro
       //    to get the result inode id.
-      UNIMPLEMENTED();
+      std::vector<u8> buffer(bm->block_size());
+
+      Inode newinode = Inode(type, bm->block_size());
+      newinode.flush_to_buffer(buffer.data());
+      bm->write_block(bid, buffer.data());
+  
+      set_table(free_idx.value(), bid);
+
+      inode_id_t idx = RAW_2_LOGIC(free_idx.value());
+      return ChfsResult<inode_id_t>(idx);
     }
   }
 
@@ -113,8 +122,16 @@ auto InodeManager::set_table(inode_id_t idx, block_id_t bid) -> ChfsNullResult {
   // TODO: Implement this function.
   // Fill `bid` into the inode table entry
   // whose index is `idx`.
-  UNIMPLEMENTED();
+  std::vector<u8> buffer(bm->block_size());
 
+  auto inode_per_block = bm->block_size() / sizeof(block_id_t);
+  block_id_t inode_block_id = 1 + idx / inode_per_block;
+  uint offset = idx % inode_per_block;
+
+  bm->read_block(inode_block_id, buffer.data());
+  auto block_p = reinterpret_cast<block_id_t *>(buffer.data());
+  block_p[offset] = bid;
+  bm->write_block(inode_block_id, buffer.data());
   return KNullOk;
 }
 
@@ -127,8 +144,16 @@ auto InodeManager::get(inode_id_t id) -> ChfsResult<block_id_t> {
   // from the inode table. You may have to use
   // the macro `LOGIC_2_RAW` to get the inode
   // table index.
-  UNIMPLEMENTED();
+  std::vector<u8> buffer(bm->block_size());
 
+  inode_id_t id_raw = LOGIC_2_RAW(id);
+  auto inode_per_block = bm->block_size() / sizeof(block_id_t);
+  block_id_t block_id = 1 + id_raw / inode_per_block;
+  uint offset = id_raw % inode_per_block;
+
+  bm->read_block(block_id, buffer.data());
+  auto block_p = reinterpret_cast<block_id_t *>(buffer.data());
+  res_block_id = block_p[offset];
   return ChfsResult<block_id_t>(res_block_id);
 }
 
@@ -223,8 +248,22 @@ auto InodeManager::free_inode(inode_id_t id) -> ChfsNullResult {
   //    You may have to use macro `LOGIC_2_RAW`
   //    to get the index of inode table from `id`.
   // 2. Clear the inode bitmap.
-  UNIMPLEMENTED();
+  std::vector<u8> buffer(bm->block_size());
 
+  auto inode_per_block = bm->block_size() / sizeof(block_id_t);
+  inode_id_t raw_id = LOGIC_2_RAW(id);
+  block_id_t inode_block_id = 1 + raw_id / inode_per_block;
+  uint inode_offset = raw_id % inode_per_block;
+  bm->read_block(inode_block_id, buffer.data());
+  auto block_p = reinterpret_cast<block_id_t *>(buffer.data());
+  block_p[inode_offset] = 0;
+  bm->write_block(inode_block_id, buffer.data());
+
+  block_id_t bitmap_block_id = 1 + n_table_blocks + raw_id / (bm->block_size() * 8);
+  uint bitmap_offset = (raw_id / 8) % bm->block_size();
+  uint mask = 1<<(raw_id % 8);
+  bm->read_block(bitmap_block_id, buffer.data());
+  buffer[bitmap_offset] &= ~mask;
   return KNullOk;
 }
 
