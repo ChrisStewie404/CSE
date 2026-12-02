@@ -1,0 +1,5 @@
+# Weights stay out of the repo: tiny is generated on the fly, the real model is exported by the student.
+*.bin
+
+# The tiny tokenizer ships with the repo: it is a 40 KB vocabulary, not weights.
+!data/tiny-tokenizer.bin
