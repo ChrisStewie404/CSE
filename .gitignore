@@ -10,3 +10,4 @@ handin-*.tgz
 nanocoder.config.json
 .pytest_cache/
 logs/
+*results*/
