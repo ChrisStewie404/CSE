@@ -20,7 +20,7 @@ if [ -e "$archive" ] || [ -L "$archive" ]; then
   exit 1
 fi
 
-tar --exclude='.DS_Store' --exclude='__pycache__' --exclude='.git' \
+COPYFILE_DISABLE=1 tar --exclude='.DS_Store' --exclude='__pycache__' --exclude='.git' \
   --exclude='*.pyc' --exclude='*.o' --exclude='*.a' \
   --exclude='*.so' --exclude='*.dylib' --exclude='*.tgz' \
   -czf "$archive" nanoinfer/student
